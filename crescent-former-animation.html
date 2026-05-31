@@ -1,0 +1,789 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Crescent Former Tissue Machine – Pro Tissue</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,300;0,400;0,600;0,700;1,400;1,700;1,800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html,body { width:100%; height:100%; overflow:hidden; background:#04060e; }
+  #c { display:block; position:fixed; inset:0; width:100%; height:100%; z-index:0; }
+
+  /* dark vignette overlay */
+  #vignette {
+    position:fixed; inset:0; z-index:1; pointer-events:none;
+    background:
+      radial-gradient(ellipse at 50% 50%, transparent 40%, rgba(2,4,10,0.7) 100%),
+      linear-gradient(to bottom, rgba(2,4,10,0.5) 0%, transparent 15%, transparent 80%, rgba(2,4,10,0.8) 100%);
+  }
+
+  /* ── TOP BAR ── */
+  #topbar {
+    position:fixed; top:0; left:0; right:0; z-index:10;
+    padding:1.2rem 2rem;
+    display:flex; align-items:center; justify-content:space-between;
+    background:linear-gradient(to bottom, rgba(2,4,10,0.85) 0%, transparent 100%);
+  }
+  .logo {
+    font-family:'Barlow Condensed',sans-serif;
+    font-weight:800; font-style:italic;
+    font-size:clamp(1.4rem,3vw,2rem);
+    letter-spacing:2px; line-height:1;
+  }
+  .logo .w { color:#fff; }
+  .logo .b { color:#2b8fe8; }
+  .logo-sub {
+    font-family:'Barlow Condensed',sans-serif;
+    font-size:clamp(.55rem,1vw,.7rem);
+    letter-spacing:5px; color:#556; text-transform:uppercase;
+    margin-top:2px;
+  }
+  #topbar-right {
+    display:flex; align-items:center; gap:1.2rem;
+  }
+  .badge {
+    font-family:'Barlow Condensed',sans-serif;
+    font-size:.7rem; font-weight:700; letter-spacing:2px;
+    text-transform:uppercase; color:#2b8fe8;
+    border:1px solid rgba(43,143,232,0.4);
+    padding:.3rem .8rem; border-radius:4px;
+    background:rgba(43,143,232,0.08);
+  }
+
+  /* ── STAGE TITLE (center hero text) ── */
+  #stage-hero {
+    position:fixed; top:50%; left:5%;
+    transform:translateY(-50%);
+    z-index:10; pointer-events:none;
+    max-width:420px;
+  }
+  #stage-num {
+    font-family:'Barlow Condensed',sans-serif;
+    font-weight:700; font-style:italic;
+    font-size:clamp(.7rem,1.5vw,.9rem);
+    color:#2b8fe8; letter-spacing:4px; text-transform:uppercase;
+    margin-bottom:.4rem; opacity:0;
+    transition:opacity .6s ease;
+  }
+  #stage-title {
+    font-family:'Barlow Condensed',sans-serif;
+    font-weight:800; font-style:italic;
+    font-size:clamp(2rem,5vw,3.8rem);
+    color:#fff; line-height:1; letter-spacing:1px;
+    margin-bottom:.8rem; opacity:0;
+    transform:translateY(20px);
+    transition:opacity .6s ease, transform .6s cubic-bezier(0.16,1,0.3,1);
+  }
+  #stage-desc {
+    font-family:'Barlow Condensed',sans-serif;
+    font-weight:400;
+    font-size:clamp(.8rem,1.6vw,1rem);
+    color:#8090a8; line-height:1.6; letter-spacing:.3px;
+    opacity:0; transition:opacity .8s ease .2s;
+    max-width:360px;
+  }
+  #stage-stat {
+    margin-top:.8rem;
+    display:flex; gap:1rem; flex-wrap:wrap; opacity:0;
+    transition:opacity .6s ease .4s;
+  }
+  .stat-pill {
+    font-family:'Barlow Condensed',sans-serif;
+    font-size:.72rem; font-weight:700; letter-spacing:1.5px;
+    text-transform:uppercase; color:#2b8fe8;
+    background:rgba(43,143,232,0.12);
+    border:1px solid rgba(43,143,232,0.3);
+    padding:.3rem .7rem; border-radius:4px;
+  }
+
+  /* ── PROGRESS BAR ── */
+  #progress-bar {
+    position:fixed; bottom:0; left:0; right:0; z-index:10;
+    height:3px; background:rgba(255,255,255,0.06);
+  }
+  #progress-fill {
+    height:100%; background:linear-gradient(to right,#1a6ee0,#2b8fe8);
+    width:0%; transition:width .1s linear;
+    box-shadow:0 0 8px rgba(43,143,232,0.6);
+  }
+
+  /* ── STAGE DOTS ── */
+  #stage-dots {
+    position:fixed; bottom:1.5rem; left:50%; transform:translateX(-50%);
+    z-index:10; display:flex; gap:.6rem; align-items:center;
+  }
+  .sdot {
+    width:6px; height:6px; border-radius:50%;
+    background:rgba(255,255,255,0.2);
+    transition:all .4s ease; cursor:pointer;
+  }
+  .sdot.active {
+    background:#2b8fe8; width:22px; border-radius:3px;
+    box-shadow:0 0 8px rgba(43,143,232,0.8);
+  }
+
+  /* ── BOTTOM PROCESS STRIP ── */
+  #process-strip {
+    position:fixed; bottom:3.5rem; left:0; right:0;
+    z-index:10;
+    display:flex; overflow-x:auto; gap:0;
+    scrollbar-width:none; padding:0 1rem;
+  }
+  #process-strip::-webkit-scrollbar{display:none;}
+  .ps {
+    flex:1; min-width:70px; max-width:120px;
+    display:flex; flex-direction:column; align-items:center;
+    gap:3px; padding:.5rem .3rem;
+    background:rgba(4,8,20,0.65);
+    border:1px solid rgba(43,143,232,0.12);
+    border-right:none; cursor:pointer;
+    transition:all .25s;
+  }
+  .ps:first-child{border-radius:8px 0 0 8px;}
+  .ps:last-child{border-right:1px solid rgba(43,143,232,0.12);border-radius:0 8px 8px 0;}
+  .ps.active{background:rgba(43,143,232,0.22);border-color:rgba(43,143,232,0.5);}
+  .ps:hover:not(.active){background:rgba(43,143,232,0.1);}
+  .ps-n{font-family:'Barlow Condensed',sans-serif;font-style:italic;font-size:.6rem;color:#2b8fe8;letter-spacing:1px;}
+  .ps-l{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:clamp(.58rem,1.2vw,.72rem);color:#ccdaee;text-align:center;line-height:1.2;text-transform:uppercase;}
+
+  /* ── CAMERA HINT ── */
+  #hint {
+    position:fixed; bottom:3.3rem; right:1.5rem;
+    z-index:10; font-family:'Barlow Condensed',sans-serif;
+    font-size:.62rem; color:#334; letter-spacing:2px; text-transform:uppercase;
+    pointer-events:none;
+  }
+
+  /* ── PLAY/PAUSE ── */
+  #playbtn {
+    position:fixed; top:50%; right:2rem;
+    transform:translateY(-50%);
+    z-index:10; cursor:pointer;
+    width:44px; height:44px;
+    background:rgba(43,143,232,0.15);
+    border:1px solid rgba(43,143,232,0.35);
+    border-radius:50%;
+    display:flex; align-items:center; justify-content:center;
+    transition:all .25s;
+    font-size:1.1rem;
+  }
+  #playbtn:hover{background:rgba(43,143,232,0.3);border-color:#2b8fe8;}
+
+  /* ── WATERMARK ── */
+  #watermark {
+    position:fixed; bottom:7.5rem; left:5%;
+    z-index:10; pointer-events:none;
+    font-family:'Barlow Condensed',sans-serif;
+    font-size:.62rem; color:rgba(43,143,232,0.35);
+    letter-spacing:3px; text-transform:uppercase;
+  }
+
+  /* ── INTRO SCREEN ── */
+  #intro {
+    position:fixed; inset:0; z-index:50;
+    background:#04060e;
+    display:flex; flex-direction:column;
+    align-items:center; justify-content:center;
+    gap:1.5rem; transition:opacity 1s ease;
+  }
+  #intro h1 {
+    font-family:'Barlow Condensed',sans-serif;
+    font-weight:800; font-style:italic;
+    font-size:clamp(2rem,6vw,4rem);
+    color:#fff; text-align:center; line-height:1;
+    letter-spacing:2px;
+  }
+  #intro h1 span{color:#2b8fe8;}
+  #intro p {
+    font-family:'Barlow Condensed',sans-serif;
+    font-size:clamp(.9rem,2vw,1.1rem);
+    color:#556; letter-spacing:3px; text-transform:uppercase;
+    text-align:center;
+  }
+  #intro-bar{width:200px;height:2px;background:#0d1020;border-radius:2px;overflow:hidden;margin-top:.5rem;}
+  #intro-fill{height:100%;background:#2b8fe8;width:0%;transition:width .05s linear;}
+  #start-btn {
+    font-family:'Barlow Condensed',sans-serif;
+    font-weight:700; font-style:italic;
+    font-size:.85rem; letter-spacing:3px; text-transform:uppercase;
+    color:#2b8fe8; background:rgba(43,143,232,0.12);
+    border:1px solid rgba(43,143,232,0.4);
+    padding:.7rem 2rem; border-radius:6px; cursor:pointer;
+    transition:all .25s; display:none;
+  }
+  #start-btn:hover{background:rgba(43,143,232,0.25);border-color:#2b8fe8;}
+</style>
+</head>
+<body>
+
+<!-- INTRO -->
+<div id="intro">
+  <div style="display:flex;flex-direction:column;align-items:center;gap:.5rem;">
+    <div style="font-family:'Barlow Condensed',sans-serif;font-weight:800;font-style:italic;font-size:clamp(1.8rem,5vw,3.2rem);letter-spacing:3px;line-height:1;">
+      <span style="color:#fff;">PRO</span><span style="color:#2b8fe8;">TISSUE</span>
+    </div>
+    <div style="font-family:'Barlow Condensed',sans-serif;font-size:.7rem;letter-spacing:5px;color:#445;text-transform:uppercase;">Quality Tissue, Better Life</div>
+  </div>
+  <h1>Crescent Former<br><span>Tissue Machine</span></h1>
+  <p>3D Process Animation</p>
+  <div id="intro-bar"><div id="intro-fill"></div></div>
+  <button id="start-btn" onclick="startAnim()">▶ Start Animation</button>
+</div>
+
+<canvas id="c"></canvas>
+<div id="vignette"></div>
+
+<!-- TOP BAR -->
+<div id="topbar">
+  <div>
+    <div class="logo"><span class="w">PRO</span><span class="b">TISSUE</span></div>
+    <div class="logo-sub">Expert Tissue Paper Consultancy</div>
+  </div>
+  <div id="topbar-right">
+    <div class="badge">Crescent Former Process</div>
+    <div class="badge" id="speed-badge">Auto · 6s</div>
+  </div>
+</div>
+
+<!-- STAGE HERO TEXT -->
+<div id="stage-hero">
+  <div id="stage-num">Stage 01 / 08</div>
+  <div id="stage-title">Pulp Preparation</div>
+  <div id="stage-desc">Diluted pulp slurry at 0.1–0.3% consistency is stored and agitated in the pulp chest, then pumped to the headbox via a fan pump system.</div>
+  <div id="stage-stat">
+    <span class="stat-pill">0.1–0.3% Consistency</span>
+    <span class="stat-pill">Fan Pump Feed</span>
+  </div>
+</div>
+
+<!-- PROGRESS -->
+<div id="progress-bar"><div id="progress-fill"></div></div>
+
+<!-- STAGE DOTS -->
+<div id="stage-dots"></div>
+
+<!-- PROCESS STRIP -->
+<div id="process-strip"></div>
+
+<!-- PLAY/PAUSE -->
+<div id="playbtn" onclick="togglePlay()">⏸</div>
+
+<!-- HINT -->
+<div id="hint">Drag · Scroll</div>
+
+<!-- WATERMARK -->
+<div id="watermark">© 2026 Pro Tissue · Client Preview</div>
+
+<script>
+/* ═══════════════════════════════════════════
+   PRO TISSUE — CRESCENT FORMER 3D ANIMATION
+   Full standalone client approval version
+═══════════════════════════════════════════ */
+
+var STAGES = [
+  {
+    num:"01", name:"Pulp Preparation", shortName:"Pulp Chest",
+    desc:"Diluted pulp slurry at 0.1–0.3% consistency is stored and agitated in the pulp chest, then pumped to the headbox via a fan pump system.",
+    stats:["0.1–0.3% Consistency","Fan Pump Feed","Stock Agitation"],
+    camPos:{x:-16,y:4,z:14}, highlight:"pulpChest"
+  },
+  {
+    num:"02", name:"Headbox", shortName:"Headbox",
+    desc:"The pressurized headbox distributes the pulp jet evenly across the full machine width at a precisely controlled velocity matching wire speed.",
+    stats:["Jet/Wire Ratio: ~1.0","Full Width Jet","Turbulence Control"],
+    camPos:{x:-10,y:4,z:14}, highlight:"headbox"
+  },
+  {
+    num:"03", name:"Crescent Former", shortName:"Crescent Former",
+    desc:"Pulp jet is sandwiched between the forming fabric and felt, wrapping around the breast roll. Water drains rapidly through both sides of the web.",
+    stats:["Dual Drainage","Breast Roll Wrap","Forming Fabric + Felt"],
+    camPos:{x:-4,y:3,z:15}, highlight:"crescentFormer"
+  },
+  {
+    num:"04", name:"Press Section", shortName:"Press Roll",
+    desc:"The wet sheet is pressed against the Yankee dryer surface under high nip pressure, transferring the web and increasing dryness from ~20% to ~42%.",
+    stats:["~20% → 42% Dryness","High Nip Pressure","Web Transfer"],
+    camPos:{x:0,y:4,z:14}, highlight:"pressRoll"
+  },
+  {
+    num:"05", name:"Yankee Dryer", shortName:"Yankee Dryer",
+    desc:"Large steam-heated cylinder (4.5–6m diameter) dries the tissue sheet from ~42% to ~95% dryness through conductive heat transfer.",
+    stats:["4.5–6m Diameter","42% → 95% Dryness","160–175°C Steam"],
+    camPos:{x:5,y:3,z:14}, highlight:"yankee"
+  },
+  {
+    num:"06", name:"Yankee Hood", shortName:"Hood",
+    desc:"High-velocity hot air impingement from the hood at 350–500°C dramatically boosts drying on the free (non-Yankee) side of the tissue sheet.",
+    stats:["350–500°C Air Temp","High-Velocity Jets","Impingement Drying"],
+    camPos:{x:5,y:6,z:14}, highlight:"hood"
+  },
+  {
+    num:"07", name:"Creping", shortName:"Creping",
+    desc:"A hardened creping doctor blade scrapes the sheet off the Yankee surface, creating micro-folds that give tissue its characteristic softness and bulk.",
+    stats:["Creping Doctor Blade","Micro-Fold Creation","Softness & Bulk"],
+    camPos:{x:8.5,y:3,z:13}, highlight:"creping"
+  },
+  {
+    num:"08", name:"Reel & Parent Roll", shortName:"Reel",
+    desc:"The creped tissue web is wound onto a steel core at controlled tension to form a parent (jumbo) roll — typically 2–4m in diameter — for downstream converting.",
+    stats:["2–4m Parent Roll","Controlled Tension","Jumbo Roll Build"],
+    camPos:{x:14,y:4,z:13}, highlight:"reel"
+  }
+];
+
+/* Build UI strips */
+var dotsEl = document.getElementById('stage-dots');
+var stripEl = document.getElementById('process-strip');
+STAGES.forEach(function(s,i){
+  var dot=document.createElement('div'); dot.className='sdot'+(i===0?' active':''); dot.setAttribute('data-i',i);
+  dot.addEventListener('click',function(){jumpToStage(i);});
+  dotsEl.appendChild(dot);
+
+  var ps=document.createElement('div'); ps.className='ps'+(i===0?' active':''); ps.setAttribute('data-i',i);
+  ps.innerHTML='<span class="ps-n">'+s.num+'</span><span class="ps-l">'+s.shortName+'</span>';
+  ps.addEventListener('click',function(){jumpToStage(i);});
+  stripEl.appendChild(ps);
+});
+
+/* ─── THREE.JS ─── */
+var W=window.innerWidth, H=window.innerHeight;
+var renderer=new THREE.WebGLRenderer({canvas:document.getElementById('c'),antialias:true,alpha:true});
+renderer.setSize(W,H); renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.15;
+
+var scene=new THREE.Scene();
+scene.fog=new THREE.FogExp2(0x04060e,0.022);
+
+var camera=new THREE.PerspectiveCamera(42,W/H,0.1,300);
+camera.position.set(-16,6,18);
+
+/* LIGHTS */
+scene.add(new THREE.AmbientLight(0x0a1428,2.5));
+var sun=new THREE.DirectionalLight(0x3366cc,5); sun.position.set(10,25,15); sun.castShadow=true; sun.shadow.mapSize.set(2048,2048); scene.add(sun);
+var rim=new THREE.DirectionalLight(0x2b8fe8,3); rim.position.set(-20,5,-15); scene.add(rim);
+var fill=new THREE.PointLight(0x1144cc,2,60); fill.position.set(0,10,0); scene.add(fill);
+
+/* FLOOR */
+var fl=new THREE.Mesh(new THREE.PlaneGeometry(100,100),new THREE.MeshStandardMaterial({color:0x030508,roughness:.95}));
+fl.rotation.x=-Math.PI/2; fl.position.y=-3.8; fl.receiveShadow=true; scene.add(fl);
+scene.add(new THREE.GridHelper(100,100,0x0a1428,0x060c18));
+
+/* MATERIALS */
+var MAT = {
+  metal:  new THREE.MeshStandardMaterial({color:0x4a6080,roughness:.25,metalness:.9}),
+  steel:  new THREE.MeshStandardMaterial({color:0x607090,roughness:.2,metalness:.95}),
+  yankee: new THREE.MeshStandardMaterial({color:0x708090,roughness:.12,metalness:.95}),
+  felt:   new THREE.MeshStandardMaterial({color:0x445566,roughness:.92,metalness:.02}),
+  paper:  new THREE.MeshStandardMaterial({color:0xeae2d4,roughness:.9,metalness:.0,side:THREE.DoubleSide}),
+  pulp:   new THREE.MeshStandardMaterial({color:0x90b8a0,roughness:.8,transparent:true,opacity:.75}),
+  glow:   new THREE.MeshStandardMaterial({color:0x2b8fe8,roughness:.1,metalness:1,emissive:0x2b8fe8,emissiveIntensity:.85}),
+  heat:   new THREE.MeshStandardMaterial({color:0xff6830,roughness:.2,metalness:.4,emissive:0xff4010,emissiveIntensity:.5}),
+  chest:  new THREE.MeshStandardMaterial({color:0x3a5060,roughness:.6,metalness:.7}),
+  pipe:   new THREE.MeshStandardMaterial({color:0x253040,roughness:.45,metalness:.85}),
+  creper: new THREE.MeshStandardMaterial({color:0xcc9944,roughness:.35,metalness:.65,emissive:0xaa6622,emissiveIntensity:.25}),
+  hood:   new THREE.MeshStandardMaterial({color:0x1e2d3e,roughness:.6,metalness:.75}),
+  hoodIn: new THREE.MeshStandardMaterial({color:0xff5520,roughness:.3,metalness:.4,emissive:0xff3000,emissiveIntensity:.35}),
+  frame:  new THREE.MeshStandardMaterial({color:0x1a2535,roughness:.5,metalness:.8})
+};
+
+function C(rt,rb,h,seg,mat){ var m=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,seg||32),mat); m.castShadow=true; return m; }
+function B(w,h,d,mat){ var m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat); m.castShadow=true; return m; }
+function addTo(group,mesh,x,y,z,rx,ry,rz){
+  if(x!==undefined) mesh.position.set(x,y,z);
+  if(rx!==undefined) mesh.rotation.set(rx,ry,rz);
+  group.add(mesh); return mesh;
+}
+
+var namedParts={pulpChest:[],headbox:[],crescentFormer:[],pressRoll:[],yankee:[],hood:[],creping:[],reel:[]};
+var mach=new THREE.Group(); scene.add(mach);
+
+/* ── FRAME STRUCTURE ── */
+var frameGrp=new THREE.Group();
+var beamPositions=[[-18,-2,1.6],[-18,-2,-1.6],[-12,-2,1.6],[-12,-2,-1.6],[-4,-2,1.6],[-4,-2,-1.6],[2,-2,1.6],[2,-2,-1.6],[8,-2,1.6],[8,-2,-1.6],[15,-2,1.6],[15,-2,-1.6]];
+beamPositions.forEach(function(p){
+  var col=C(.1,.1,3.5,8,MAT.frame); col.position.set(p[0],-1.2,p[2]); frameGrp.add(col);
+});
+var crossBeams=[[-18,1.6,-18,-1.6],[-12,1.6,-12,-1.6],[-4,1.6,-4,-1.6],[2,1.6,2,-1.6],[8,1.6,8,-1.6],[15,1.6,15,-1.6]];
+crossBeams.forEach(function(cb){
+  var bm=B(.08,.08,3.5,MAT.frame); bm.position.set(cb[0],.5,0); frameGrp.add(bm);
+});
+mach.add(frameGrp);
+
+/* ── 1. PULP CHEST ── */
+var chGrp=new THREE.Group(); chGrp.position.set(-17,0,0); mach.add(chGrp);
+var chBody=B(3.5,4,3,MAT.chest); chBody.position.y=.5; chGrp.add(chBody);
+var chTop=B(3.6,.18,3.1,MAT.metal); chTop.position.y=2.6; chGrp.add(chTop);
+var chRib1=B(3.52,.15,.15,MAT.metal); chRib1.position.set(0,.5,1.35); chGrp.add(chRib1);
+var chRib2=chRib1.clone(); chRib2.position.set(0,.5,-1.35); chGrp.add(chRib2);
+[[-1.4,-1.5,1.3],[1.4,-1.5,1.3],[-1.4,-1.5,-1.3],[1.4,-1.5,-1.3]].forEach(function(p){
+  var leg=C(.12,.12,2,8,MAT.metal); leg.position.set(p[0],p[1],p[2]); chGrp.add(leg);
+});
+var agShaft=C(.07,.07,3.8,8,MAT.steel); agShaft.position.y=.5; chGrp.add(agShaft);
+var agB1=B(1.5,.07,.3,MAT.steel); agB1.position.y=-.4; chGrp.add(agB1);
+var agB2=B(.3,.07,1.5,MAT.steel); agB2.position.y=.6; chGrp.add(agB2);
+var agB3=B(1.2,.07,.25,MAT.steel); agB3.position.y=1.5; chGrp.add(agB3);
+var chMotor=C(.4,.4,.6,16,MAT.metal); chMotor.rotation.x=Math.PI/2; chMotor.position.y=3; chGrp.add(chMotor);
+namedParts.pulpChest.push(chBody,chTop,agShaft,agB1,agB2,agB3,chMotor);
+
+/* fan pump + pipe */
+var fanPump=C(.55,.55,.85,16,MAT.metal); fanPump.rotation.x=Math.PI/2; fanPump.position.set(-14.5,-.5,0); mach.add(fanPump);
+var pipe1=C(.1,.1,3.5,10,MAT.pipe); pipe1.rotation.z=Math.PI/2; pipe1.position.set(-15.2,-.5,0); mach.add(pipe1);
+var pipe2=C(.1,.1,3.8,10,MAT.pipe); pipe2.rotation.z=Math.PI/2; pipe2.position.set(-12.3,-.5,0); mach.add(pipe2);
+namedParts.pulpChest.push(fanPump,pipe1,pipe2);
+
+/* ── 2. HEADBOX ── */
+var hbGrp=new THREE.Group(); hbGrp.position.set(-10,1.2,0); mach.add(hbGrp);
+var hbMain=B(3.2,2.8,3,MAT.chest); hbGrp.add(hbMain);
+var hbNoz=B(1.4,.45,3,MAT.steel); hbNoz.position.set(1.95,-.6,0); hbGrp.add(hbNoz);
+var hbLip1=B(1.6,.07,3.05,MAT.steel); hbLip1.position.set(1.85,-.38,0); hbGrp.add(hbLip1);
+var hbLip2=B(1.6,.07,3.05,MAT.steel); hbLip2.position.set(1.85,-.83,0); hbGrp.add(hbLip2);
+var hbTop2=B(3.3,.15,3.1,MAT.metal); hbTop2.position.y=1.5; hbGrp.add(hbTop2);
+for(var i=0;i<8;i++){
+  var tub=C(.07,.07,.55,6,MAT.steel); tub.position.set(-1.2+i*.38,1.8,0); hbGrp.add(tub);
+}
+var hbInlet=C(.3,.3,.8,16,MAT.pipe); hbInlet.rotation.z=Math.PI/2; hbInlet.position.set(-1.9,.5,0); hbGrp.add(hbInlet);
+namedParts.headbox.push(hbMain,hbNoz,hbLip1,hbLip2,hbTop2);
+
+/* ── 3. CRESCENT FORMER ── */
+var cfGrp=new THREE.Group(); cfGrp.position.set(-5,0,0); mach.add(cfGrp);
+var breastRoll=C(1.25,1.25,3.2,64,MAT.steel); breastRoll.rotation.z=Math.PI/2; breastRoll.position.y=1.1; cfGrp.add(breastRoll);
+var couch=C(.95,.95,3.2,48,MAT.metal); couch.rotation.z=Math.PI/2; couch.position.set(2,2.7,0); cfGrp.add(couch);
+var wire1=C(.5,.5,3.2,32,MAT.felt); wire1.rotation.z=Math.PI/2; wire1.position.set(-2.5,-1,0); cfGrp.add(wire1);
+var wire2=C(.45,.45,3.2,32,MAT.felt); wire2.rotation.z=Math.PI/2; wire2.position.set(3.5,-1.2,0); cfGrp.add(wire2);
+var wire3=C(.4,.4,3.2,32,MAT.felt); wire3.rotation.z=Math.PI/2; wire3.position.set(.5,-2,0); cfGrp.add(wire3);
+/* forming fabric curve */
+var fbCurve=new THREE.QuadraticBezierCurve3(new THREE.Vector3(-3,-.2,0),new THREE.Vector3(-1.5,2,0),new THREE.Vector3(2.5,3.2,0));
+var fbPts=fbCurve.getPoints(40);
+var fbGeo=new THREE.BufferGeometry().setFromPoints(fbPts);
+cfGrp.add(new THREE.Line(fbGeo,new THREE.LineBasicMaterial({color:0x5599aa,linewidth:3})));
+/* suction boxes */
+for(var i=0;i<3;i++){
+  var sb=B(.5,.2,3.2,MAT.metal); sb.position.set(-2+i*.6,-2.2,0); cfGrp.add(sb);
+  var sbh=C(.06,.06,.5,6,MAT.pipe); sbh.position.set(-2+i*.6,-2.7,0); cfGrp.add(sbh);
+}
+namedParts.crescentFormer.push(breastRoll,couch,wire1,wire2,wire3);
+
+/* ── 4. PRESS ROLL ── */
+var prGrp=new THREE.Group(); prGrp.position.set(1,0,0); mach.add(prGrp);
+var prMain=C(1.05,1.05,3.2,64,MAT.steel); prMain.rotation.z=Math.PI/2; prMain.position.y=2.9; prGrp.add(prMain);
+var prCover=C(1.08,1.08,3.22,64,new THREE.MeshStandardMaterial({color:0x2a3850,roughness:.7,metalness:.3,transparent:true,opacity:.6}));
+prCover.rotation.z=Math.PI/2; prCover.position.y=2.9; prGrp.add(prCover);
+var prArm1=B(.18,3,.18,MAT.metal); prArm1.position.set(0,1.5,1.4); prGrp.add(prArm1);
+var prArm2=prArm1.clone(); prArm2.position.z=-1.4; prGrp.add(prArm2);
+var prBeam=B(.18,.18,3,MAT.metal); prBeam.position.set(0,3.1,0); prGrp.add(prBeam);
+var prCyl1=C(.15,.15,.5,8,MAT.metal); prCyl1.position.set(0,3.5,1.4); prGrp.add(prCyl1);
+var prCyl2=prCyl1.clone(); prCyl2.position.z=-1.4; prGrp.add(prCyl2);
+namedParts.pressRoll.push(prMain,prCover,prArm1,prArm2,prBeam);
+
+/* ── 5. YANKEE DRYER ── */
+var ykGrp=new THREE.Group(); ykGrp.position.set(6,1.5,0); mach.add(ykGrp);
+var ykMain=C(2.7,2.7,3.2,128,MAT.yankee); ykMain.rotation.z=Math.PI/2; ykGrp.add(ykMain);
+var ykFlg1=C(2.75,2.75,.18,48,MAT.steel); ykFlg1.rotation.z=Math.PI/2; ykFlg1.position.x=1.65; ykGrp.add(ykFlg1);
+var ykFlg2=ykFlg1.clone(); ykFlg2.position.x=-1.65; ykGrp.add(ykFlg2);
+/* surface ribs */
+for(var i=0;i<16;i++){
+  var sr=B(.025,5.5,.025,new THREE.MeshStandardMaterial({color:0x5a6f80,roughness:.3,metalness:.9}));
+  sr.rotation.x=i*Math.PI/8; ykGrp.add(sr);
+}
+/* steam pipes */
+for(var i=0;i<8;i++){
+  var sp2=C(.04,.04,.7,6,MAT.pipe); sp2.position.set(1.85,Math.cos(i*Math.PI/4)*2.4,Math.sin(i*Math.PI/4)*2.4); ykGrp.add(sp2);
+}
+var ykLight=new THREE.PointLight(0x4488dd,2,18); ykLight.position.set(6,1.5,0); scene.add(ykLight);
+namedParts.yankee.push(ykMain,ykFlg1,ykFlg2);
+
+/* ── 6. HOOD ── */
+var hdGrp=new THREE.Group(); hdGrp.position.set(6,5.5,0); mach.add(hdGrp);
+var hdBody=B(4.2,1.4,3.6,MAT.hood); hdGrp.add(hdBody);
+var hdInner=B(3.5,.7,3,MAT.hoodIn); hdInner.position.y=-.45; hdGrp.add(hdInner);
+var hdCurve=B(4.22,.08,3.62,MAT.metal); hdCurve.position.y=-.7; hdGrp.add(hdCurve);
+/* nozzle rows */
+for(var i=0;i<14;i++){
+  var nz=B(.055,.5,.22,MAT.glow); nz.position.set(-2.6+i*.4,-.5,(Math.random()-.5)*.8); hdGrp.add(nz);
+}
+/* exhaust pipes */
+for(var i=0;i<4;i++){
+  var ex=C(.14,.14,.8,8,MAT.pipe); ex.position.set(-1.5+i*.9,.75,(Math.random()-.5)*.4); hdGrp.add(ex);
+  var exTop=C(.17,.1,.3,8,MAT.metal); exTop.position.set(-1.5+i*.9,1.15,(Math.random()-.5)*.4); hdGrp.add(exTop);
+}
+/* burner box */
+var burner=B(.8,.5,3.6,new THREE.MeshStandardMaterial({color:0xcc4400,roughness:.3,metalness:.6,emissive:0x881100,emissiveIntensity:.4}));
+burner.position.set(2.3,.3,0); hdGrp.add(burner);
+var hdLight=new THREE.PointLight(0xff5500,1.2,12); hdLight.position.set(6,4.8,0); scene.add(hdLight);
+namedParts.hood.push(hdBody,hdInner,burner);
+
+/* hot air particles */
+var hotParts=[];
+for(var i=0;i<70;i++){
+  var hp=new THREE.Mesh(new THREE.SphereGeometry(.025,4,4),MAT.heat.clone());
+  hp.position.set(3.5+Math.random()*5,3.2+Math.random()*2.5,(Math.random()-.5)*1.5);
+  hp.userData.vy=-.025-.02*Math.random(); hp.userData.by=hp.position.y;
+  scene.add(hp); hotParts.push(hp);
+}
+
+/* ── 7. CREPING DOCTOR ── */
+var crGrp=new THREE.Group(); crGrp.position.set(9.8,-.2,0); mach.add(crGrp);
+var crHolder=B(1.2,.6,3.2,MAT.metal); crHolder.position.y=1.4; crGrp.add(crHolder);
+var crBlade=B(1.0,.07,3.2,MAT.creper); crBlade.position.set(.25,1.72,0); crGrp.add(crBlade);
+var crEdge=B(.06,.04,3.22,new THREE.MeshStandardMaterial({color:0xffcc44,roughness:.2,metalness:.9,emissive:0xffaa00,emissiveIntensity:.4}));
+crEdge.position.set(.77,1.73,0); crGrp.add(crEdge);
+var crArm1=B(.14,3.2,.14,MAT.metal); crArm1.position.set(0,.3,1.52); crGrp.add(crArm1);
+var crArm2=crArm1.clone(); crArm2.position.z=-1.52; crGrp.add(crArm2);
+var crBeam=B(.14,.14,3.2,MAT.metal); crBeam.position.set(0,2,0); crGrp.add(crBeam);
+var crAct1=C(.12,.12,.5,8,MAT.metal); crAct1.position.set(-.4,3,1.52); crGrp.add(crAct1);
+var crAct2=crAct1.clone(); crAct2.position.z=-1.52; crGrp.add(crAct2);
+var crLight=new THREE.PointLight(0xffaa44,.5,6); crLight.position.set(9.8,2,0); scene.add(crLight);
+namedParts.creping.push(crHolder,crBlade,crEdge,crArm1,crArm2,crBeam);
+
+/* creped sheets */
+var crSheets=[];
+for(var i=0;i<20;i++){
+  var csm=new THREE.Mesh(new THREE.PlaneGeometry(.5+Math.random()*.4,.055),MAT.paper);
+  csm.position.set(10+Math.random()*3,.3+Math.random()*2.5,(Math.random()-.5)*.9);
+  csm.rotation.set(Math.random()*.25,(Math.random()-.5)*.4,Math.random()*.5);
+  csm.userData.vx=.007+Math.random()*.007; csm.userData.vy=.002+Math.random()*.004;
+  scene.add(csm); crSheets.push(csm);
+}
+
+/* ── 8. REEL ── */
+var rlGrp=new THREE.Group(); rlGrp.position.set(15,0,0); mach.add(rlGrp);
+var rlSpool=C(2.0,2.0,3.2,64,MAT.metal); rlSpool.rotation.z=Math.PI/2; rlSpool.position.y=1; rlGrp.add(rlSpool);
+var rlCore=C(.32,.32,3.45,16,MAT.steel); rlCore.rotation.z=Math.PI/2; rlCore.position.y=1; rlGrp.add(rlCore);
+for(var i=0;i<12;i++){
+  var rl=C(.36+i*.135,.36+i*.135,3.18,48,new THREE.MeshStandardMaterial({color:new THREE.Color().setHSL(.07,.12,.76+i*.018),roughness:.88,side:THREE.DoubleSide}));
+  rl.rotation.z=Math.PI/2; rl.position.y=1; rlGrp.add(rl);
+}
+var rlFlg1=C(2.05,2.05,.14,48,MAT.steel); rlFlg1.rotation.z=Math.PI/2; rlFlg1.position.set(1.68,1,0); rlGrp.add(rlFlg1);
+var rlFlg2=rlFlg1.clone(); rlFlg2.position.set(-1.68,1,0); rlGrp.add(rlFlg2);
+var rlArm1=B(.16,3.4,.16,MAT.metal); rlArm1.position.set(0,1,1.6); rlGrp.add(rlArm1);
+var rlArm2=rlArm1.clone(); rlArm2.position.z=-1.6; rlGrp.add(rlArm2);
+var rlBase=B(2.5,.45,4,MAT.metal); rlBase.position.y=-1.6; rlGrp.add(rlBase);
+var rlSup1=B(.16,2.5,.16,MAT.frame); rlSup1.position.set(1,-.3,1.7); rlGrp.add(rlSup1);
+var rlSup2=rlSup1.clone(); rlSup2.position.z=-1.7; rlGrp.add(rlSup2);
+namedParts.reel.push(rlSpool,rlCore,rlBase);
+
+/* ── PAPER WEB (press → reel) ── */
+var webCurve=new THREE.CatmullRomCurve3([
+  new THREE.Vector3(1,2.0,0),new THREE.Vector3(3.5,1.8,0),
+  new THREE.Vector3(6,4.2,0),new THREE.Vector3(8.5,.9,0),
+  new THREE.Vector3(11,2,0),new THREE.Vector3(13.5,2.2,0),
+  new THREE.Vector3(15,3.0,0)
+]);
+var wShape=new THREE.Shape(); wShape.moveTo(0,-1.45); wShape.lineTo(0,1.45);
+var webMesh=new THREE.Mesh(
+  new THREE.ExtrudeGeometry(wShape,{steps:70,extrudePath:webCurve,bevelEnabled:false}),
+  new THREE.MeshStandardMaterial({color:0xede5d5,roughness:.9,side:THREE.DoubleSide,transparent:true,opacity:.9})
+);
+scene.add(webMesh);
+
+/* ── PULP FLOW PARTICLES ── */
+var pulpParts=[];
+for(var i=0;i<100;i++){
+  var pp=new THREE.Mesh(new THREE.SphereGeometry(.04,4,4),MAT.pulp.clone());
+  pp.position.set(-16+Math.random()*5,-.5+Math.random()*.2,(Math.random()-.5)*.4);
+  pp.userData.spd=.018+Math.random()*.025;
+  scene.add(pp); pulpParts.push(pp);
+}
+
+/* ── STEAM ── */
+var steamPos=[];
+for(var i=0;i<80;i++) steamPos.push(3.5+Math.random()*5,1.5+Math.random()*3,(Math.random()-.5)*1.5);
+var steamGeo=new THREE.BufferGeometry(); steamGeo.setAttribute('position',new THREE.Float32BufferAttribute(steamPos,3));
+scene.add(new THREE.Points(steamGeo,new THREE.PointsMaterial({color:0x8899aa,size:.065,transparent:true,opacity:.3})));
+
+/* ── AMBIENT PARTICLES ── */
+var ambPos=[];
+for(var i=0;i<300;i++) ambPos.push((Math.random()-.5)*60,(Math.random()-.5)*15,(Math.random()-.5)*25);
+var ambGeo=new THREE.BufferGeometry(); ambGeo.setAttribute('position',new THREE.Float32BufferAttribute(ambPos,3));
+scene.add(new THREE.Points(ambGeo,new THREE.PointsMaterial({color:0x2b5e8e,size:.035,transparent:true,opacity:.4})));
+
+/* ─────────────────────────────────────
+   HIGHLIGHT SYSTEM
+───────────────────────────────────── */
+var originalMats={};
+Object.keys(namedParts).forEach(function(key){
+  namedParts[key].forEach(function(m){
+    if(m.material){
+      originalMats[m.uuid]={
+        emissive:m.material.emissive ? m.material.emissive.clone() : new THREE.Color(0,0,0),
+        emissiveIntensity:m.material.emissiveIntensity||0
+      };
+    }
+  });
+});
+
+var stepKeys=['pulpChest','headbox','crescentFormer','pressRoll','yankee','hood','creping','reel'];
+
+function applyHighlight(idx){
+  stepKeys.forEach(function(key,ki){
+    namedParts[key].forEach(function(m){
+      if(!m.material||!m.material.emissive) return;
+      var om=originalMats[m.uuid];
+      if(ki===idx){
+        m.material.emissive.set(0x2b8fe8);
+        m.material.emissiveIntensity=.6;
+      } else {
+        if(om){ m.material.emissive.copy(om.emissive); m.material.emissiveIntensity=om.emissiveIntensity; }
+        else { m.material.emissive.set(0,0,0); m.material.emissiveIntensity=0; }
+      }
+    });
+  });
+}
+
+/* UI text update */
+function updateUI(idx){
+  var s=STAGES[idx];
+  var num=document.getElementById('stage-num');
+  var tit=document.getElementById('stage-title');
+  var dsc=document.getElementById('stage-desc');
+  var stt=document.getElementById('stage-stat');
+
+  [num,tit,dsc,stt].forEach(function(el){ el.style.opacity='0'; el.style.transform=el===tit?'translateY(20px)':''; });
+
+  setTimeout(function(){
+    num.textContent='Stage '+s.num+' / 08';
+    tit.textContent=s.name;
+    dsc.textContent=s.desc;
+    stt.innerHTML=s.stats.map(function(st){ return '<span class="stat-pill">'+st+'</span>'; }).join('');
+    [num,tit,dsc,stt].forEach(function(el){ el.style.opacity='1'; el.style.transform=''; });
+  },300);
+
+  document.querySelectorAll('.sdot').forEach(function(d,i){ d.classList.toggle('active',i===idx); });
+  document.querySelectorAll('.ps').forEach(function(p,i){ p.classList.toggle('active',i===idx); });
+
+  var pct=((idx+1)/8)*100;
+  document.getElementById('progress-fill').style.width=pct+'%';
+}
+
+/* ─────────────────────────────────────
+   CAMERA SYSTEM
+───────────────────────────────────── */
+var drag=false,lx=0,ly=0;
+var theta=-.3, phi=.22, dist=24;
+var camTgt={x:-5,y:1,z:0};
+var camTgtDest={x:-5,y:1,z:0};
+
+document.addEventListener('mousedown',function(e){ if(e.target.closest('.ps')||e.target.closest('.sdot')||e.target.id==='playbtn') return; drag=true;lx=e.clientX;ly=e.clientY; });
+document.addEventListener('mouseup',function(){drag=false;});
+document.addEventListener('mousemove',function(e){ if(!drag)return; theta-=(e.clientX-lx)*.008; phi-=(e.clientY-ly)*.006; phi=Math.max(.02,Math.min(.5,phi)); lx=e.clientX;ly=e.clientY; });
+document.addEventListener('wheel',function(e){ dist+=e.deltaY*.025; dist=Math.max(10,Math.min(42,dist)); });
+document.addEventListener('touchstart',function(e){ if(e.target.closest('.ps')||e.target.closest('.sdot')) return; drag=true;lx=e.touches[0].clientX;ly=e.touches[0].clientY; });
+document.addEventListener('touchend',function(){drag=false;});
+document.addEventListener('touchmove',function(e){ if(!drag)return; theta-=(e.touches[0].clientX-lx)*.008; phi-=(e.touches[0].clientY-ly)*.006; phi=Math.max(.02,Math.min(.5,phi)); lx=e.touches[0].clientX;ly=e.touches[0].clientY; });
+
+/* ─────────────────────────────────────
+   AUTO PLAY
+───────────────────────────────────── */
+var currentStage=0, playing=true;
+var stageTimer=0, stageDuration=6000;
+var lastTime=performance.now();
+
+function jumpToStage(idx){
+  currentStage=idx; stageTimer=0;
+  applyHighlight(idx); updateUI(idx);
+  var ct=STAGES[idx].camPos;
+  camTgtDest={x:ct.x,y:ct.y,z:0};
+}
+
+function togglePlay(){
+  playing=!playing;
+  document.getElementById('playbtn').textContent=playing?'⏸':'▶';
+}
+
+/* ─────────────────────────────────────
+   ANIMATE LOOP
+───────────────────────────────────── */
+var clock=new THREE.Clock();
+function animate(){
+  requestAnimationFrame(animate);
+  var t=clock.getElapsedTime();
+  var now=performance.now();
+  var dt=now-lastTime; lastTime=now;
+
+  if(playing){ stageTimer+=dt; if(stageTimer>=stageDuration){ stageTimer=0; currentStage=(currentStage+1)%8; applyHighlight(currentStage); updateUI(currentStage); var ct=STAGES[currentStage].camPos; camTgtDest={x:ct.x,y:ct.y,z:0}; } }
+
+  /* smooth camera target */
+  camTgt.x+=(camTgtDest.x-camTgt.x)*.02;
+  camTgt.y+=(camTgtDest.y-camTgt.y)*.02;
+
+  /* auto-pan */
+  if(!drag) theta+=.0012;
+
+  camera.position.x=camTgt.x+dist*Math.cos(phi)*Math.sin(theta);
+  camera.position.y=camTgt.y+dist*Math.sin(phi)+1;
+  camera.position.z=dist*Math.cos(phi)*Math.cos(theta);
+  camera.lookAt(camTgt.x,camTgt.y,0);
+
+  /* ROTATIONS */
+  ykMain.rotation.x=t*.28; ykFlg1.rotation.x=t*.28; ykFlg2.rotation.x=t*.28;
+  breastRoll.rotation.x=t*.45; couch.rotation.x=t*.55;
+  wire1.rotation.x=t*.35; wire2.rotation.x=t*.35; wire3.rotation.x=t*.3;
+  prMain.rotation.x=t*.42; prCover.rotation.x=t*.42;
+  rlSpool.rotation.x=t*.22; rlCore.rotation.x=t*.22; rlFlg1.rotation.x=t*.22; rlFlg2.rotation.x=t*.22;
+  agShaft.rotation.y=t*1.1; agB1.rotation.y=t*1.1; agB2.rotation.y=t*1.1; agB3.rotation.y=t*1.1; chMotor.rotation.y=t*2;
+
+  /* PULP FLOW */
+  pulpParts.forEach(function(p){ p.position.x+=p.userData.spd; p.position.y+=Math.sin(t*1.5+p.position.x)*.0015; if(p.position.x>-7) p.position.x=-16; });
+
+  /* HOT AIR */
+  hotParts.forEach(function(p){ p.position.y+=p.userData.vy; p.material.opacity=.55*(p.position.y-2)/3; if(p.position.y<2){ p.position.y=p.userData.by; p.position.x=3.5+Math.random()*5; } });
+
+  /* CREPED SHEETS */
+  crSheets.forEach(function(cs){ cs.position.x+=cs.userData.vx; cs.position.y+=cs.userData.vy; cs.rotation.z+=.004; if(cs.position.x>19){ cs.position.x=10; cs.position.y=.3+Math.random()*2.5; } });
+
+  /* STEAM */
+  var sa=steamGeo.attributes.position.array;
+  for(var i=1;i<sa.length;i+=3){ sa[i]+=.008; if(sa[i]>7) sa[i]=1.5; }
+  steamGeo.attributes.position.needsUpdate=true;
+
+  /* LIGHTS PULSE */
+  ykLight.intensity=1.8+Math.sin(t*.7)*.5;
+  hdLight.intensity=.9+Math.sin(t*1.1)*.35;
+  crLight.intensity=.4+Math.sin(t*1.5)*.2;
+  fill.intensity=1.8+Math.sin(t*.3)*.4;
+
+  renderer.render(scene,camera);
+}
+animate();
+
+/* ─────────────────────────────────────
+   INTRO LOADING BAR
+───────────────────────────────────── */
+var introP=0;
+var introInterval=setInterval(function(){
+  introP+=Math.random()*8+2;
+  document.getElementById('intro-fill').style.width=Math.min(introP,100)+'%';
+  if(introP>=100){
+    clearInterval(introInterval);
+    document.getElementById('start-btn').style.display='block';
+  }
+},60);
+
+function startAnim(){
+  var intro=document.getElementById('intro');
+  intro.style.opacity='0';
+  setTimeout(function(){ intro.style.display='none'; },1000);
+  applyHighlight(0); updateUI(0);
+  camTgtDest={x:-17,y:2,z:0};
+}
+
+/* Stage buttons */
+document.querySelectorAll('.ps,.sdot').forEach(function(el){
+  el.addEventListener('click',function(e){
+    e.stopPropagation();
+    jumpToStage(parseInt(el.getAttribute('data-i')));
+  });
+});
+
+/* Resize */
+window.addEventListener('resize',function(){
+  W=window.innerWidth; H=window.innerHeight;
+  camera.aspect=W/H; camera.updateProjectionMatrix();
+  renderer.setSize(W,H);
+});
+</script>
+</body>
+</html>
